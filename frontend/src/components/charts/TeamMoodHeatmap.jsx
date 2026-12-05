@@ -1,6 +1,4 @@
-import React from 'react';
-
-function TeamMoodHeatmap({ data }) {
+function TeamMoodHeatmap() {
   // Placeholder for heatmap (replace with chart.js or recharts later)
   return (
     <div className="h-40 flex items-center justify-center bg-gray-100 rounded">

@@ -1,5 +1,3 @@
-import React from 'react';
-
 function RecoveryGauge({ score }) {
   // Placeholder for gauge (replace with chart.js or recharts later)
   return (

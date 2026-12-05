@@ -1,0 +1,19 @@
+const { loadEnv } = require('../src/config/env');
+
+const valid = {
+  DATABASE_URL: 'postgresql://localhost/pulse',
+  CLERK_PUBLISHABLE_KEY: 'pk_test_x',
+  CLERK_SECRET_KEY: 'sk_test_x',
+};
+
+describe('loadEnv', () => {
+  it('applies defaults and splits allowed origins', () => {
+    const env = loadEnv({ ...valid, FRONTEND_URL: 'https://a.app, https://b.app' });
+    expect(env.PORT).toBe(3001);
+    expect(env.allowedOrigins).toEqual(['https://a.app', 'https://b.app']);
+  });
+
+  it('names every missing variable', () => {
+    expect(() => loadEnv({})).toThrow(/DATABASE_URL[\s\S]*CLERK_PUBLISHABLE_KEY[\s\S]*CLERK_SECRET_KEY/);
+  });
+});

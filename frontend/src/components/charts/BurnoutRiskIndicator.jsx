@@ -1,5 +1,3 @@
-import React from 'react';
-
 function BurnoutRiskIndicator({ score }) {
   // Placeholder for indicator (replace with chart.js or recharts later)
   let color = 'bg-green-400';
