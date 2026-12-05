@@ -16,4 +16,12 @@ describe('loadEnv', () => {
   it('names every missing variable', () => {
     expect(() => loadEnv({})).toThrow(/DATABASE_URL[\s\S]*CLERK_PUBLISHABLE_KEY[\s\S]*CLERK_SECRET_KEY/);
   });
+
+  it('does not need Clerk keys in test auth mode', () => {
+    expect(loadEnv({ DATABASE_URL: valid.DATABASE_URL, AUTH_MODE: 'test' }).AUTH_MODE).toBe('test');
+  });
+
+  it('refuses test auth in production', () => {
+    expect(() => loadEnv({ ...valid, AUTH_MODE: 'test', NODE_ENV: 'production' })).toThrow(/not allowed in production/);
+  });
 });
