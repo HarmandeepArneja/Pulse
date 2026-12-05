@@ -25,3 +25,26 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, AUTH_MODE: 'test', NODE_ENV: 'production' })).toThrow(/not allowed in production/);
   });
 });
+
+describe('loadEnv: Slack and scheduling', () => {
+  it('turns Slack on only when both Slack values are set', () => {
+    expect(loadEnv(valid).slackEnabled).toBe(false);
+    expect(loadEnv({ ...valid, SLACK_BOT_TOKEN: 'xoxb-1', SLACK_SIGNING_SECRET: 's' }).slackEnabled).toBe(true);
+    expect(() => loadEnv({ ...valid, SLACK_BOT_TOKEN: 'xoxb-1' })).toThrow(/SLACK_SIGNING_SECRET/);
+  });
+
+  it('rejects a Slack token that is not a bot token', () => {
+    expect(() => loadEnv({ ...valid, SLACK_BOT_TOKEN: 'xapp-1', SLACK_SIGNING_SECRET: 's' })).toThrow(/xoxb-/);
+  });
+
+  it('requires a cron secret in production', () => {
+    expect(() => loadEnv({ ...valid, NODE_ENV: 'production' })).toThrow(/CRON_SECRET/);
+    expect(loadEnv({ ...valid, NODE_ENV: 'production', CRON_SECRET: 'x'.repeat(32) }).NODE_ENV).toBe('production');
+  });
+
+  it('checks the time zone name', () => {
+    expect(loadEnv(valid).CHECKIN_TIMEZONE).toBe('UTC');
+    expect(loadEnv({ ...valid, CHECKIN_TIMEZONE: 'America/Toronto' }).CHECKIN_TIMEZONE).toBe('America/Toronto');
+    expect(() => loadEnv({ ...valid, CHECKIN_TIMEZONE: 'Mars/Olympus' })).toThrow(/IANA/);
+  });
+});

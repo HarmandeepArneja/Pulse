@@ -1,8 +1,9 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-function createCheckIn(prisma, userId, input) {
+// submittedVia records where a check-in came from ('web' or 'slack').
+function createCheckIn(prisma, userId, input, submittedVia) {
   return prisma.checkIn.create({
-    data: { ...input, userId, submittedVia: 'web' },
+    data: { ...input, userId, submittedVia },
   });
 }
 

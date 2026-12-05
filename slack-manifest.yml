@@ -1,0 +1,37 @@
+# Slack app manifest for Pulse. At https://api.slack.com/apps choose
+# "Create New App" > "From an app manifest", pick your workspace and paste
+# this file. Replace YOUR-APP.vercel.app with your deployed domain first.
+# Slack calls Pulse over plain HTTPS ("HTTP mode"), so no app-level token or
+# always-on server is needed.
+display_information:
+  name: Pulse
+  description: 30-second daily check-ins that help your team spot burnout early.
+  background_color: "#4338ca"
+features:
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: true
+  bot_user:
+    display_name: Pulse
+    always_online: true
+  slash_commands:
+    - command: /pulse
+      url: https://YOUR-APP.vercel.app/api/slack/commands
+      description: Open your daily check-in
+      usage_hint: "[checkin | help]"
+      should_escape: false
+oauth_config:
+  scopes:
+    bot:
+      - chat:write # send the daily check-in prompt
+      - commands # the /pulse command
+      - users:read # list workspace members
+      - users:read.email # match Slack members to Pulse accounts by email
+settings:
+  interactivity:
+    is_enabled: true
+    request_url: https://YOUR-APP.vercel.app/api/slack/interactions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

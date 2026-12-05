@@ -1,8 +1,11 @@
 import axios from 'axios';
 import { getToken } from '@clerk/react';
 
+// By default the API lives on the same origin under /api: on Vercel both are
+// one project, and in development Vite forwards /api to the local server.
+// Same origin means no CORS setup. VITE_API_URL can point somewhere else.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3001/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
 });
 
 // Attach the Clerk session token to every request. The backend verifies it,

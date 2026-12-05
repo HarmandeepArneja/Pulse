@@ -12,6 +12,9 @@ export default defineConfig(({ mode }) => ({
       : {},
   server: {
     port: 3000,
+    // Forward API calls to the local backend, mirroring how Vercel serves
+    // the API from the same domain in production.
+    proxy: { '/api': 'http://localhost:3001' },
   },
   test: {
     environment: 'jsdom',

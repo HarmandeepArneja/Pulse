@@ -13,15 +13,16 @@ Pulse was originally built at SpurHacks 2025 by Harmandeep Arneja and Harjot Tha
 | Manager dashboard: team mood, stress, participation, burnout risk and suggested next steps | ✅ Done |
 | Company overview for admins: every team at a glance, most at risk first | ✅ Done |
 | Privacy rule: team numbers stay hidden until at least 3 people have checked in | ✅ Done |
-| Slack check-ins saved to the database, daily burnout scoring | 🚧 Next |
-| AI recommendations (OpenAI), weekly email digests (SendGrid) | 🗓️ Planned |
-| Deployment (Vercel + Render + Neon) | 🗓️ Planned |
+| Slack check-ins: daily prompt, `/pulse` command, check-in form | ✅ Done |
+| Daily burnout risk scoring per team, with suggested next steps | ✅ Done |
+| Free deployment (Vercel + Neon) | 🚧 Next |
+| Weekly email digests | 🗓️ Planned |
 
 ## Tech stack
 
 - **Frontend:** React 18, Vite 8, Tailwind CSS, React Query, Recharts, Clerk (`@clerk/react`)
 - **Backend:** Node.js 22, Express 5, Prisma, PostgreSQL, Zod validation, Clerk (`@clerk/express`)
-- **Slack app:** Slack Bolt (Socket Mode)
+- **Slack:** built into the API in HTTP mode (`@slack/web-api`), every request signature-checked
 - **Testing:** Jest and Supertest (backend), Vitest and Testing Library (frontend), Playwright and axe (end to end)
 - **CI:** GitHub Actions runs lint, unit, integration and end-to-end tests on every pull request
 
@@ -37,12 +38,13 @@ pulse/
 │       └── testing/       Clerk stand-in used only by end-to-end tests
 ├── backend/           Express API
 │   ├── src/
-│   │   ├── routes/        HTTP endpoints
-│   │   ├── services/      Business logic (aggregation, privacy rules)
+│   │   ├── routes/        HTTP endpoints (including Slack and the daily cron)
+│   │   ├── services/      Business logic (aggregation, privacy, risk scoring, daily job)
+│   │   ├── slack/         Slack message layouts and signature check
 │   │   ├── middleware/    Auth, validation, error handling
 │   │   └── config/        Environment validation
 │   └── tests/             Unit tests, plus integration/ (real database)
-├── slack-app/         Slack bot (in progress)
+├── api/               Vercel entry point: runs the backend as a function
 ├── prisma/            Database schema, demo seed, test fixtures
 ├── e2e/               Playwright end-to-end tests
 └── docker/            Local database setup
@@ -61,7 +63,7 @@ pulse/
 These commands work in Git Bash on Windows, or any terminal on macOS and Linux.
 
 ```bash
-# 1. Install everything (one install covers frontend, backend and slack-app)
+# 1. Install everything (one install covers frontend and backend)
 npm install
 
 # 2. Start Postgres in Docker
@@ -70,7 +72,6 @@ npm run docker:up
 # 3. Create your local env files, then fill in the keys (see below)
 cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
-cp slack-app/.env.example slack-app/.env   # only needed for the Slack bot
 
 # 4. Create the tables and load demo data
 DATABASE_URL="postgresql://pulse_user:pulse_password@localhost:5432/pulse" npm run db:setup
@@ -97,6 +98,10 @@ Each service has its own `.env` file. **Never commit them.** Only the `.env.exam
 | `PORT` | No | Default `3001` |
 | `MIN_GROUP_SIZE` | No | Smallest group whose numbers are shown. Default and minimum `3` |
 | `AUTH_MODE` | No | Leave unset. `test` is only for automated tests and is refused in production. |
+| `SLACK_BOT_TOKEN` | No | Slack bot token (`xoxb-...`). Set it together with the signing secret to turn on Slack. |
+| `SLACK_SIGNING_SECRET` | No | Slack signing secret, used to prove requests really come from Slack |
+| `CRON_SECRET` | In production | At least 16 random characters. The scheduler must send it to run the daily job. |
+| `CHECKIN_TIMEZONE` | No | Decides what "today" means for check-in prompts, e.g. `America/Toronto`. Default `UTC` |
 
 The API checks these at startup and lists everything missing in one message.
 
@@ -105,19 +110,9 @@ The API checks these at startup and lists everything missing in one message.
 | Variable | Required | What it is |
 | --- | --- | --- |
 | `VITE_CLERK_PUBLISHABLE_KEY` | Yes | The same Clerk publishable key as the backend |
-| `VITE_API_URL` | No | Default `http://localhost:3001/api` |
+| `VITE_API_URL` | No | Leave unset. The app calls `/api` on its own domain; in development Vite forwards that to `localhost:3001`. |
 
 Anything starting with `VITE_` is bundled into the public website, so never put a secret here.
-
-### `slack-app/.env`
-
-| Variable | Required | What it is |
-| --- | --- | --- |
-| `SLACK_BOT_TOKEN` | Yes | Bot token (`xoxb-...`) |
-| `SLACK_SIGNING_SECRET` | Yes | Signing secret |
-| `SLACK_APP_TOKEN` | Yes | App-level token for Socket Mode (`xapp-...`) |
-| `DATABASE_URL` | Yes | Same database as the backend |
-| `FRONTEND_URL` | No | Used for links in Slack messages |
 
 ## Getting keys
 
@@ -126,13 +121,41 @@ Anything starting with `VITE_` is bundled into the public website, so never put 
 2. Open **API Keys** and copy the **Publishable key** and **Secret key**.
 3. Put both in `backend/.env`, and the publishable key in `frontend/.env`.
 
-**Slack (needed for the Slack bot)**
-1. Go to [api.slack.com/apps](https://api.slack.com/apps), then **Create New App** › **From scratch**, and pick your workspace.
-2. **Socket Mode:** turn it on and create an app-level token with the `connections:write` scope. That's `SLACK_APP_TOKEN`.
-3. **OAuth & Permissions:** add the bot scopes `chat:write`, `commands`, `im:write` and `users:read`, then **Install to Workspace**. The Bot User OAuth Token is `SLACK_BOT_TOKEN`.
-4. **Basic Information:** copy the **Signing Secret**. That's `SLACK_SIGNING_SECRET`.
+**Slack (optional)**
 
-**Later, for deployment:** a hosted Postgres database (for example [Neon](https://neon.tech)), plus OpenAI and SendGrid keys if those features are built.
+Slack calls Pulse over HTTPS, so it needs a public URL: your Vercel domain once deployed, or a free tunnel such as `cloudflared tunnel --url http://localhost:3001` while developing.
+
+1. Open [`slack-manifest.yml`](slack-manifest.yml) and replace `YOUR-APP.vercel.app` with your domain.
+2. Go to [api.slack.com/apps](https://api.slack.com/apps), then **Create New App** › **From an app manifest**, pick your workspace and paste the file. This sets up the `/pulse` command, the check-in form and the permissions in one go.
+3. **Install to Workspace**, then copy **OAuth & Permissions** › **Bot User OAuth Token** into `SLACK_BOT_TOKEN`.
+4. Copy **Basic Information** › **Signing Secret** into `SLACK_SIGNING_SECRET`.
+
+People are matched to their Pulse account by work email, so their Slack email must be the one they sign in to Pulse with.
+
+**Later, for deployment:** a free hosted Postgres database from [Neon](https://neon.tech).
+
+## How burnout risk is scored
+
+Once a day the scheduler calls `GET /api/cron/daily`. That job:
+
+1. **Scores every team** from the last 14 days of check-ins. A team needs at least 3 respondents, or it isn't scored (the same privacy rule as the dashboards). Points add up to 0–100:
+
+   | Signal | Max points | Zero points when | Full points when |
+   | --- | --- | --- | --- |
+   | Low mood | 40 | average mood is 7 or more | 3 or less |
+   | High stress | 30 | average stress is 4 or less | 9 or more |
+   | Falling mood (last week vs the week before) | 15 | no drop | a drop of 2 points |
+   | Low participation | 15 | 70% or more answered | 20% or less |
+
+   Levels: under 40 **Low**, 40–69 **Medium**, 70–84 **High**, 85+ **Critical**. Each clear warning sign comes with a suggested next step for the manager. Scores expire after 7 days.
+2. **Links Slack accounts** to Pulse accounts by email.
+3. **Sends a check-in prompt** in Slack to everyone who hasn't checked in today, on the organisation's check-in days (weekdays by default).
+
+The rules are plain code in `backend/src/services/riskScoring.js`, so they're free to run, easy to explain and fully tested.
+
+## Deploying (free)
+
+`vercel.json` runs the whole app as one free Vercel project: the website as static files, the API as a single function under `/api`, and the daily job as a Vercel Cron. The database is a free Neon Postgres. A step-by-step guide comes with the deployment step.
 
 ## Testing
 
