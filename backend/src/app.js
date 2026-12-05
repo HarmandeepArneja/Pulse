@@ -15,6 +15,9 @@ function createApp({
   allowedOrigins,
   logRequests = true,
   minGroupSize = DEFAULT_MIN_GROUP_SIZE,
+  slack = null, // { client, signingSecret } when Slack is configured
+  cronSecret,
+  timeZone = 'UTC',
 }) {
   const app = express();
 
@@ -23,7 +26,7 @@ function createApp({
   app.use(express.json({ limit: '100kb' }));
   if (logRequests) app.use(morgan('dev'));
 
-  app.use('/api', apiRouter({ prisma, authenticate, minGroupSize }));
+  app.use('/api', apiRouter({ prisma, authenticate, minGroupSize, slack, cronSecret, timeZone }));
 
   app.use(notFound);
   app.use(errorHandler);

@@ -96,9 +96,11 @@ async function loadTeamCheckIns(prisma, teamId, days, now) {
   });
 }
 
-function latestTeamRisk(prisma, teamId) {
+// Only a score that hasn't expired: an old score could describe a team that
+// has since changed, or one that no longer has enough respondents to score.
+function latestTeamRisk(prisma, teamId, now) {
   return prisma.burnoutRisk.findFirst({
-    where: { teamId, userId: null },
+    where: { teamId, userId: null, validUntil: { gt: now } },
     orderBy: { calculatedAt: 'desc' },
     select: { riskScore: true, riskLevel: true, factors: true, recommendations: true, calculatedAt: true },
   });
@@ -114,7 +116,7 @@ async function getTeamAnalytics(prisma, user, teamId, { days, minGroupSize, now 
 
   const [checkIns, risk] = await Promise.all([
     loadTeamCheckIns(prisma, team.id, days, now),
-    latestTeamRisk(prisma, team.id),
+    latestTeamRisk(prisma, team.id, now),
   ]);
   const analytics = aggregateCheckIns(checkIns, { days, memberCount: team._count.members, minGroupSize, now });
 
@@ -138,7 +140,7 @@ async function getCompanyOverview(prisma, { days, minGroupSize, now = new Date()
     teams.map(async (team) => {
       const [checkIns, risk] = await Promise.all([
         loadTeamCheckIns(prisma, team.id, days, now),
-        latestTeamRisk(prisma, team.id),
+        latestTeamRisk(prisma, team.id, now),
       ]);
       const analytics = aggregateCheckIns(checkIns, {
         days,
