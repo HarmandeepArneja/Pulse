@@ -1,5 +1,3 @@
-import React from 'react';
-
 function IntegrationHub() {
   return (
     <div className="p-6">

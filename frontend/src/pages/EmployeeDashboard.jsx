@@ -1,5 +1,3 @@
-import React from 'react';
-
 function EmployeeDashboard() {
   return (
     <div className="p-6">

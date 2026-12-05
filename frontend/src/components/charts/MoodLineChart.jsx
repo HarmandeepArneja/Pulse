@@ -1,6 +1,4 @@
-import React from 'react';
-
-function MoodLineChart({ data }) {
+function MoodLineChart() {
   // Placeholder for chart (replace with chart.js or recharts later)
   return (
     <div className="h-40 flex items-center justify-center bg-gray-100 rounded">

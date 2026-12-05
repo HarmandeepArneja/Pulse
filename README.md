@@ -58,10 +58,11 @@ pulse/
    cd ../backend && npm install
    ```
 
-2. **Environment setup:**
+2. **Environment setup:** each service has its own example file.
    ```bash
-   cp .env.example .env
-   # Fill in your environment variables
+   cp backend/.env.example backend/.env    # database + Clerk secret key
+   cp frontend/.env.example frontend/.env  # Clerk publishable key + API URL
+   cp env.example slack-app/.env           # Slack credentials
    ```
 
 3. **Database setup:**
@@ -73,7 +74,7 @@ pulse/
 
 4. **Start development servers:**
    ```bash
-   # Terminal 1 - Backend
+   # Terminal 1 - Backend (tests: cd backend && npm test)
    cd backend && npm run dev
    
    # Terminal 2 - Frontend

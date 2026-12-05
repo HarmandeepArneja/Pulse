@@ -1,5 +1,3 @@
-import React from 'react';
-
 function AnalyticsReport() {
   return (
     <div className="p-6">
