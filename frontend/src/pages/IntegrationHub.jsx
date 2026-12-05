@@ -1,10 +1,13 @@
+import ComingSoon from '../components/ComingSoon';
+
 function IntegrationHub() {
   return (
-    <div className="p-6">
-      <h2 className="text-2xl font-bold mb-4">Integration Hub</h2>
-      <p>Manage and monitor all platform integrations here.</p>
-    </div>
+    <ComingSoon
+      title="Integrations"
+      description="Connect Pulse to Slack, calendars and HR tools."
+      message="Slack check-ins are the next integration to land here."
+    />
   );
 }
 
-export default IntegrationHub; 
+export default IntegrationHub;

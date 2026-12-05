@@ -11,6 +11,7 @@ const app = createApp({
   authenticate: clerkAuth({ prisma }),
   allowedOrigins: env.allowedOrigins,
   logRequests: env.NODE_ENV !== 'test',
+  minGroupSize: env.MIN_GROUP_SIZE,
 });
 
 const server = app.listen(env.PORT, () => {

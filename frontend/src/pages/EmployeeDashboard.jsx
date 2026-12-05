@@ -1,12 +1,17 @@
 import { Activity, CalendarCheck, Flame, LineChart as LineChartIcon, Smile } from 'lucide-react';
 import { Card, EmptyState, ErrorState, PageHeader, Skeleton, StatTile } from '../components/ui';
 import CheckInForm from '../features/checkins/CheckInForm';
-import MoodTrendChart from '../features/checkins/MoodTrendChart';
+import TrendChart from '../components/charts/TrendChart';
+import { SERIES_COLORS } from '../components/charts/colors';
 import { useCheckIns } from '../features/checkins/api';
 import { dailySeries, summarize } from '../features/checkins/stats';
 import { useCurrentUser } from '../hooks/useCurrentUser';
 
 const HISTORY_DAYS = 30;
+const SERIES = [
+  { key: 'mood', label: 'Mood', color: SERIES_COLORS[0] },
+  { key: 'stress', label: 'Stress', color: SERIES_COLORS[1] },
+];
 // Fetch twice the window shown so "vs previous 14 days" has data to compare against.
 const FETCH_DAYS = 28;
 
@@ -95,7 +100,7 @@ function EmployeeDashboard() {
                 message="Your trend will appear here after your first check-in."
               />
             ) : (
-              <MoodTrendChart data={series} summary={describeTrend(summary)} />
+              <TrendChart data={series} series={SERIES} summary={describeTrend(summary)} />
             )}
           </div>
         </Card>
