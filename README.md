@@ -165,4 +165,4 @@ End-to-end tests don't need Clerk keys: they run the frontend in `e2e` mode, whi
 
 ## License
 
-MIT
+[MIT](LICENSE) © 2025 Harmandeep Arneja
