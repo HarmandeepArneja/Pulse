@@ -1,12 +1,17 @@
+import { lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-import EmployeeDashboard from './pages/EmployeeDashboard';
-import ManagerDashboard from './pages/ManagerDashboard';
-import CompanyOverview from './pages/CompanyOverview';
-import AnalyticsReport from './pages/AnalyticsReport';
-import IntegrationHub from './pages/IntegrationHub';
 import AppLayout from './components/AppLayout';
 import RequireAuth from './components/auth/RequireAuth';
+
+// Each page is its own download, fetched the first time it's opened. People
+// on the login screen don't pay for the chart library, and employees never
+// download admin pages.
+const EmployeeDashboard = lazy(() => import('./pages/EmployeeDashboard'));
+const ManagerDashboard = lazy(() => import('./pages/ManagerDashboard'));
+const CompanyOverview = lazy(() => import('./pages/CompanyOverview'));
+const AnalyticsReport = lazy(() => import('./pages/AnalyticsReport'));
+const IntegrationHub = lazy(() => import('./pages/IntegrationHub'));
 
 // Routes are nested by access level: each RequireAuth guards every route
 // inside it, so a new page can't accidentally be left unprotected.

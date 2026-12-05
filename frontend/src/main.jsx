@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import App from './App';
 import ClerkWithRouter from './components/auth/ClerkWithRouter';
+import '@fontsource-variable/inter';
 import './index.css';
 
 // Fail fast with a clear message instead of a blank page.
