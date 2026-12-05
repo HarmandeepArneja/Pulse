@@ -11,6 +11,8 @@ const schema = z.object({
   CLERK_SECRET_KEY: z.string().min(1),
   // Comma-separated list so preview deployments can be allowed too.
   FRONTEND_URL: z.string().default('http://localhost:3000'),
+  // Smallest group whose aggregated data may be shown (see analyticsService).
+  MIN_GROUP_SIZE: z.coerce.number().int().min(3).default(3),
 });
 
 function loadEnv(source = process.env) {

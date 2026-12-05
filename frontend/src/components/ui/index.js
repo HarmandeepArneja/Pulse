@@ -5,3 +5,5 @@ export { default as ErrorState } from './ErrorState';
 export { default as PageHeader } from './PageHeader';
 export { default as Skeleton } from './Skeleton';
 export { default as StatTile } from './StatTile';
+export { default as RiskBadge } from './RiskBadge';
+export { default as SegmentedControl } from './SegmentedControl';

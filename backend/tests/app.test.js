@@ -64,7 +64,7 @@ describe('authentication and roles', () => {
 
   it('blocks employees from manager-only routes with 403', async () => {
     const { app } = buildApp();
-    const res = await request(app).get('/api/analytics/mood-trends').set('x-test-user', 'employee');
+    const res = await request(app).get('/api/analytics/teams').set('x-test-user', 'employee');
     expect(res.status).toBe(403);
   });
 });
