@@ -2,6 +2,8 @@
 
 Pulse helps teams spot burnout early. Employees do a 20-second daily check-in (mood, energy, stress). Managers and leadership only ever see **anonymized team trends**, never individual answers.
 
+Pulse was originally built at SpurHacks 2025 by Harmandeep Arneja and Harjot Thandi. See the [original pitch deck](docs/pulse-pitch-deck.pdf) (PDF, 23 slides).
+
 ## What works today
 
 | Area | Status |
