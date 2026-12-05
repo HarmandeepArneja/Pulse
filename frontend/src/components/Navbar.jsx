@@ -43,6 +43,18 @@ function Navbar() {
         </div>
         <UserButton />
       </nav>
+      {/* On small screens the links move to a scrollable row under the header. */}
+      <nav aria-label="Main (mobile)" className="border-t border-gray-100 md:hidden">
+        <ul className="flex gap-1 overflow-x-auto px-4 py-2">
+          {links.map((link) => (
+            <li key={link.to} className="shrink-0">
+              <NavLink to={link.to} className={linkClass}>
+                {link.label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </header>
   );
 }
