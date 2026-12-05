@@ -1,16 +1,27 @@
 const express = require('express');
-const auth = require('./auth');
-const checkins = require('./checkins');
-const analytics = require('./analytics');
-const integrations = require('./integrations');
-const email = require('./email');
+const { meRouter } = require('./me');
+const { checkinsRouter } = require('./checkins');
+const { analyticsRouter } = require('./analytics');
+const { notImplementedRouter } = require('./notImplemented');
+const { requireRole } = require('../middleware/auth');
 
-const router = express.Router();
+function apiRouter({ prisma, authenticate, minGroupSize }) {
+  const router = express.Router();
 
-router.use('/auth', auth);
-router.use('/checkins', checkins);
-router.use('/analytics', analytics);
-router.use('/integrations', integrations);
-router.use('/email', email);
+  router.get('/health', (req, res) => {
+    res.json({ status: 'ok' });
+  });
 
-module.exports = router; 
+  // Everything below this line requires a signed-in user.
+  router.use(authenticate);
+
+  router.use('/me', meRouter());
+  router.use('/checkins', checkinsRouter({ prisma }));
+  router.use('/analytics', requireRole('MANAGER'), analyticsRouter({ prisma, minGroupSize }));
+  router.use('/integrations', requireRole('ADMIN'), notImplementedRouter('Integrations'));
+  router.use('/email', requireRole('ADMIN'), notImplementedRouter('Email digests'));
+
+  return router;
+}
+
+module.exports = { apiRouter };

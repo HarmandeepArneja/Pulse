@@ -1,97 +1,44 @@
-import React from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { SignedIn, SignedOut, useUser } from "@clerk/clerk-react";
+import { lazy } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
-import EmployeeDashboard from './pages/EmployeeDashboard';
-import ManagerDashboard from './pages/ManagerDashboard';
-import CompanyOverview from './pages/CompanyOverview';
-import AnalyticsReport from './pages/AnalyticsReport';
-import IntegrationHub from './pages/IntegrationHub';
-import Navbar from './components/Navbar';
+import AppLayout from './components/AppLayout';
+import RequireAuth from './components/auth/RequireAuth';
 
-// Protected route wrapper component
-const ProtectedRoute = ({ children, requiredRole = null }) => {
-  const { user, isLoaded } = useUser();
-  const navigate = useNavigate();
+// Each page is its own download, fetched the first time it's opened. People
+// on the login screen don't pay for the chart library, and employees never
+// download admin pages.
+const EmployeeDashboard = lazy(() => import('./pages/EmployeeDashboard'));
+const ManagerDashboard = lazy(() => import('./pages/ManagerDashboard'));
+const CompanyOverview = lazy(() => import('./pages/CompanyOverview'));
+const AnalyticsReport = lazy(() => import('./pages/AnalyticsReport'));
+const IntegrationHub = lazy(() => import('./pages/IntegrationHub'));
 
-  React.useEffect(() => {
-    if (isLoaded && !user) {
-      navigate('/login');
-    }
-    
-    // Check role if required
-    if (requiredRole && user?.publicMetadata?.role !== requiredRole) {
-      navigate('/dashboard');
-    }
-  }, [isLoaded, user, navigate, requiredRole]);
-
-  if (!isLoaded) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-      </div>
-    );
-  }
-
-  return children;
-};
-
+// Routes are nested by access level: each RequireAuth guards every route
+// inside it, so a new page can't accidentally be left unprotected.
 function App() {
-  const { user } = useUser();
-  const isManager = user?.publicMetadata?.role === 'MANAGER';
-  const isAdmin = user?.publicMetadata?.role === 'ADMIN';
-
   return (
     <div className="min-h-screen bg-gray-50">
-      <SignedIn>
-        <Navbar />
-      </SignedIn>
-      
       <Routes>
-        <Route path="/login" element={
-          <SignedOut>
-            <Login />
-          </SignedOut>
-        } />
+        {/* "/*" lets Clerk handle its own sub-steps such as /login/factor-one */}
+        <Route path="/login/*" element={<Login />} />
 
-        <Route path="/dashboard" element={
-          <ProtectedRoute>
-            {isManager ? <Navigate to="/manager" /> : <EmployeeDashboard />}
-          </ProtectedRoute>
-        } />
+        <Route element={<RequireAuth />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<EmployeeDashboard />} />
 
-        <Route path="/manager" element={
-          <ProtectedRoute requiredRole="MANAGER">
-            <ManagerDashboard />
-          </ProtectedRoute>
-        } />
+            <Route element={<RequireAuth minimumRole="MANAGER" />}>
+              <Route path="/manager" element={<ManagerDashboard />} />
+              <Route path="/analytics" element={<AnalyticsReport />} />
+            </Route>
 
-        <Route path="/company" element={
-          <ProtectedRoute requiredRole="ADMIN">
-            <CompanyOverview />
-          </ProtectedRoute>
-        } />
+            <Route element={<RequireAuth minimumRole="ADMIN" />}>
+              <Route path="/company" element={<CompanyOverview />} />
+              <Route path="/integrations" element={<IntegrationHub />} />
+            </Route>
+          </Route>
+        </Route>
 
-        <Route path="/analytics" element={
-          <ProtectedRoute requiredRole="MANAGER">
-            <AnalyticsReport />
-          </ProtectedRoute>
-        } />
-
-        <Route path="/integrations" element={
-          <ProtectedRoute requiredRole="ADMIN">
-            <IntegrationHub />
-          </ProtectedRoute>
-        } />
-
-        {/* Default redirect */}
-        <Route path="/" element={
-          <SignedIn>
-            <Navigate to="/dashboard" replace />
-          </SignedIn>
-        } />
-        
-        <Route path="*" element={<Navigate to="/login" replace />} />
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
       </Routes>
     </div>
   );
