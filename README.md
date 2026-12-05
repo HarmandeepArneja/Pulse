@@ -1,152 +1,168 @@
-# Pulse - Burnout Detection & Prevention Platform
+# Pulse
 
-A privacy-first web platform that proactively tracks mental well-being across distributed teams using anonymous Slack check-ins, behavioral signals, and AI-powered insights.
+Pulse helps teams spot burnout early. Employees do a 20-second daily check-in (mood, energy, stress). Managers and leadership only ever see **anonymized team trends**, never individual answers.
 
-## 🧠 Purpose
+## What works today
 
-Pulse helps companies detect burnout early at a team level, empower managers with non-invasive signals, reduce reliance on HR surveys, and deliver wellness insights and engagement metrics.
+| Area | Status |
+| --- | --- |
+| Sign-in with Clerk, roles (Employee, Manager, Admin) | ✅ Done |
+| Employee dashboard: daily check-in, 14-day stats, 30-day mood and stress chart | ✅ Done |
+| Manager dashboard: team mood, stress, participation, burnout risk and suggested next steps | ✅ Done |
+| Company overview for admins: every team at a glance, most at risk first | ✅ Done |
+| Privacy rule: team numbers stay hidden until at least 3 people have checked in | ✅ Done |
+| Slack check-ins saved to the database, daily burnout scoring | 🚧 Next |
+| AI recommendations (OpenAI), weekly email digests (SendGrid) | 🗓️ Planned |
+| Deployment (Vercel + Render + Neon) | 🗓️ Planned |
 
-## 🚀 Features
+## Tech stack
 
-- **Slack Check-ins**: Daily mood prompts via Slack
-- **Anonymous Aggregation**: Privacy-first team insights
-- **Predictive Burnout Scoring**: AI-powered risk assessment
-- **After-hours Detection**: Behavioral signal monitoring
-- **Manager Dashboards**: Team-level insights and alerts
-- **Email Digests**: Weekly summaries with actionable insights
-- **Integration Hub**: Slack, Calendar, and HR system connections
+- **Frontend:** React 18, Vite 8, Tailwind CSS, React Query, Recharts, Clerk (`@clerk/react`)
+- **Backend:** Node.js 22, Express 5, Prisma, PostgreSQL, Zod validation, Clerk (`@clerk/express`)
+- **Slack app:** Slack Bolt (Socket Mode)
+- **Testing:** Jest and Supertest (backend), Vitest and Testing Library (frontend), Playwright and axe (end to end)
+- **CI:** GitHub Actions runs lint, unit, integration and end-to-end tests on every pull request
 
-## 🛠️ Tech Stack
-
-- **Frontend**: React + Tailwind CSS
-- **Backend**: Node.js (Express)
-- **Database**: PostgreSQL with Prisma ORM
-- **Slack Integration**: @slack/bolt SDK
-- **AI**: OpenAI API for recommendations
-- **Email**: SendGrid for weekly digests
-- **Auth**: Clerk for secure authentication
-- **Deployment**: Vercel (frontend) + Render (backend)
-
-## 📁 Project Structure
+## Project structure
 
 ```
 pulse/
-├── frontend/          # React application
-├── backend/           # Node.js API server
-├── slack-app/         # Slack Bolt application
-├── prisma/           # Database schema
-└── docker-compose.yml # Development environment
+├── frontend/          React app
+│   └── src/
+│       ├── pages/         One file per screen
+│       ├── features/      Check-ins and analytics: API hooks, logic, components
+│       ├── components/    Shared UI (ui/), charts, layout, route guards
+│       └── testing/       Clerk stand-in used only by end-to-end tests
+├── backend/           Express API
+│   ├── src/
+│   │   ├── routes/        HTTP endpoints
+│   │   ├── services/      Business logic (aggregation, privacy rules)
+│   │   ├── middleware/    Auth, validation, error handling
+│   │   └── config/        Environment validation
+│   └── tests/             Unit tests, plus integration/ (real database)
+├── slack-app/         Slack bot (in progress)
+├── prisma/            Database schema, demo seed, test fixtures
+├── e2e/               Playwright end-to-end tests
+└── docker/            Local database setup
 ```
 
-## 🚀 Quick Start
+## Getting started
 
 ### Prerequisites
 
-- Node.js 18+
-- PostgreSQL
-- Slack App credentials
-- OpenAI API key
+- **Node.js 22.12 or newer** ([download](https://nodejs.org/))
+- **Docker Desktop**, for the local database ([download](https://www.docker.com/products/docker-desktop/))
+- A free **Clerk** account (see [Getting keys](#getting-keys))
 
-### Development Setup
+### Setup
 
-1. **Clone and install dependencies:**
-   ```bash
-   git clone <repository-url>
-   cd pulse
-   npm install
-   cd frontend && npm install
-   cd ../backend && npm install
-   ```
+These commands work in Git Bash on Windows, or any terminal on macOS and Linux.
 
-2. **Environment setup:** each service has its own example file.
-   ```bash
-   cp backend/.env.example backend/.env    # database + Clerk secret key
-   cp frontend/.env.example frontend/.env  # Clerk publishable key + API URL
-   cp env.example slack-app/.env           # Slack credentials
-   ```
+```bash
+# 1. Install everything (one install covers frontend, backend and slack-app)
+npm install
 
-3. **Database setup:**
-   ```bash
-   npx prisma generate
-   npx prisma db push
-   npx prisma db seed
-   ```
+# 2. Start Postgres in Docker
+npm run docker:up
 
-4. **Start development servers:**
-   ```bash
-   # Terminal 1 - Backend (tests: cd backend && npm test)
-   cd backend && npm run dev
-   
-   # Terminal 2 - Frontend
-   cd frontend && npm run dev
-   
-   # Terminal 3 - Slack app
-   cd slack-app && npm run dev
-   ```
+# 3. Create your local env files, then fill in the keys (see below)
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+cp slack-app/.env.example slack-app/.env   # only needed for the Slack bot
 
-## 📊 User Roles
+# 4. Create the tables and load demo data
+DATABASE_URL="postgresql://pulse_user:pulse_password@localhost:5432/pulse" npm run db:setup
 
-### 👤 Employee
-- Receive Slack check-ins
-- Submit daily mood
-- View private well-being dashboard
-
-### 🧑‍💼 Manager
-- See anonymized team trends
-- Get burnout risk alerts
-- Review AI recommendations
-
-### 🏢 Admin (HR/Leadership)
-- Company-wide analytics
-- Team/department filtering
-- Integration management
-
-## 🔐 Environment Variables
-
-Create a `.env` file with:
-
-```env
-# Database
-DATABASE_URL="postgresql://user:password@localhost:5432/pulse"
-
-# Slack
-SLACK_BOT_TOKEN="xoxb-your-bot-token"
-SLACK_SIGNING_SECRET="your-signing-secret"
-SLACK_APP_TOKEN="xapp-your-app-token"
-
-# OpenAI
-OPENAI_API_KEY="sk-your-openai-key"
-
-# Email (SendGrid)
-SENDGRID_API_KEY="SG-your-sendgrid-key"
-
-# Auth (Clerk)
-CLERK_PUBLISHABLE_KEY="pk_test_..."
-CLERK_SECRET_KEY="sk_test_..."
-
-# App
-NODE_ENV="development"
-PORT=3001
-FRONTEND_URL="http://localhost:3000"
+# 5. Run the API and the frontend
+npm run dev:backend    # http://localhost:3001
+npm run dev:frontend   # http://localhost:3000 (in a second terminal)
 ```
 
-## 📈 Burnout Score Algorithm
+To make yourself an admin, sign in once, then change your `role` to `ADMIN` in the `users` table (for example with `npx prisma studio`).
 
-The predictive burnout score (0-100) is calculated using:
-- 7/14-day moving average of mood scores
-- After-hours activity weighting
-- Recovery score trends
-- AI sentiment analysis
+## Environment variables
 
-**Risk Zones:**
-- 0-39: Stable (Green)
-- 40-69: Monitoring (Yellow)
-- 70-100: High Risk (Red)
+Each service has its own `.env` file. **Never commit them.** Only the `.env.example` files belong in git.
 
-## 🤝 Contributing
+### `backend/.env`
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
+| Variable | Required | What it is |
+| --- | --- | --- |
+| `DATABASE_URL` | Yes | Postgres connection string |
+| `CLERK_PUBLISHABLE_KEY` | Yes | Clerk publishable key (`pk_...`) |
+| `CLERK_SECRET_KEY` | Yes | Clerk secret key (`sk_...`). Keep it secret. |
+| `FRONTEND_URL` | No | Origins allowed to call the API, comma-separated. Default `http://localhost:3000` |
+| `PORT` | No | Default `3001` |
+| `MIN_GROUP_SIZE` | No | Smallest group whose numbers are shown. Default and minimum `3` |
+| `AUTH_MODE` | No | Leave unset. `test` is only for automated tests and is refused in production. |
+
+The API checks these at startup and lists everything missing in one message.
+
+### `frontend/.env`
+
+| Variable | Required | What it is |
+| --- | --- | --- |
+| `VITE_CLERK_PUBLISHABLE_KEY` | Yes | The same Clerk publishable key as the backend |
+| `VITE_API_URL` | No | Default `http://localhost:3001/api` |
+
+Anything starting with `VITE_` is bundled into the public website, so never put a secret here.
+
+### `slack-app/.env`
+
+| Variable | Required | What it is |
+| --- | --- | --- |
+| `SLACK_BOT_TOKEN` | Yes | Bot token (`xoxb-...`) |
+| `SLACK_SIGNING_SECRET` | Yes | Signing secret |
+| `SLACK_APP_TOKEN` | Yes | App-level token for Socket Mode (`xapp-...`) |
+| `DATABASE_URL` | Yes | Same database as the backend |
+| `FRONTEND_URL` | No | Used for links in Slack messages |
+
+## Getting keys
+
+**Clerk (needed now)**
+1. Sign up at [clerk.com](https://clerk.com) and create an application. Email and Google sign-in are fine.
+2. Open **API Keys** and copy the **Publishable key** and **Secret key**.
+3. Put both in `backend/.env`, and the publishable key in `frontend/.env`.
+
+**Slack (needed for the Slack bot)**
+1. Go to [api.slack.com/apps](https://api.slack.com/apps), then **Create New App** › **From scratch**, and pick your workspace.
+2. **Socket Mode:** turn it on and create an app-level token with the `connections:write` scope. That's `SLACK_APP_TOKEN`.
+3. **OAuth & Permissions:** add the bot scopes `chat:write`, `commands`, `im:write` and `users:read`, then **Install to Workspace**. The Bot User OAuth Token is `SLACK_BOT_TOKEN`.
+4. **Basic Information:** copy the **Signing Secret**. That's `SLACK_SIGNING_SECRET`.
+
+**Later, for deployment:** a hosted Postgres database (for example [Neon](https://neon.tech)), plus OpenAI and SendGrid keys if those features are built.
+
+## Testing
+
+| Command | What it runs | Needs |
+| --- | --- | --- |
+| `npm test` | Backend and frontend unit tests | Nothing |
+| `npm run lint` | ESLint on backend and frontend | Nothing |
+| `npm run test:integration` | API tests against a real database | Postgres (`DATABASE_URL` pointing at `pulse_test`) |
+| `npm run test:e2e` | Playwright: the real app in a real browser, desktop and phone sizes, including accessibility scans | Postgres (`pulse_e2e`) and `npx playwright install chromium` once |
+
+The Docker database creates `pulse_test` and `pulse_e2e` the first time it starts. If you created the container before this was added, run `npm run docker:down`, then `docker volume rm pulse_postgres_data` (this deletes local data), then `npm run docker:up`. Both are wiped before every test, and the test runners refuse to use any database whose name doesn't end in `_test` or `_e2e`.
+
+```bash
+# Integration tests
+DATABASE_URL="postgresql://pulse_user:pulse_password@localhost:5432/pulse_test" npx prisma db push
+DATABASE_URL="postgresql://pulse_user:pulse_password@localhost:5432/pulse_test" npm run test:integration
+
+# End-to-end tests (uses pulse_e2e by default)
+DATABASE_URL="postgresql://pulse_user:pulse_password@localhost:5432/pulse_e2e" npx prisma db push
+npx playwright install chromium
+npm run test:e2e
+```
+
+End-to-end tests don't need Clerk keys: they run the frontend in `e2e` mode, which swaps Clerk for a small stand-in, and the API with `AUTH_MODE=test`. Everything else (API, database, privacy rules, charts) is the real thing.
+
+## Contributing
+
+- Branch from `develop` as `feature/<short-name>`.
+- Open a pull request into `develop` and use **Squash and merge**.
+- Releases go from `develop` into `main` with **Create a merge commit**.
+- Both branches are protected: changes arrive only through pull requests, and CI must pass.
+
+## License
+
+MIT

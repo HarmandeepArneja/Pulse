@@ -10,7 +10,8 @@
     "build": "prisma generate --schema ../prisma/schema.prisma",
     "lint": "eslint src tests",
     "format": "prettier --write src tests",
-    "test": "jest"
+    "test": "jest",
+    "test:integration": "jest --config jest.integration.config.js"
   },
   "dependencies": {
     "@clerk/express": "^2.1.103",
@@ -33,6 +34,10 @@
     "node": ">=18.0.0"
   },
   "jest": {
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "/tests/integration/"
+    ]
   }
 }
